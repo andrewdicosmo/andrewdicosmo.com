@@ -288,6 +288,21 @@ Choose one email provider:
 | **Azure Communication Services (recommended)** | `AZURE_COMMUNICATION_CONNECTION_STRING` and `EMAIL_SENDER_ADDRESS`. `MAIL_FROM` may be used if `EMAIL_SENDER_ADDRESS` is not set. |
 | **SendGrid (fallback)** | `SENDGRID_API_KEY` and `MAIL_FROM`. |
 
+### Daily Report
+
+The `AI Assistant daily report` workflow checks hourly at 17 minutes past the
+hour. The protected `/api/chat-report` endpoint sends the previous 24 hours of
+activity to `MAIL_TO` once per local date, at or after 8 AM in
+`America/Chicago`. Later checks catch up when GitHub scheduling or the API is
+delayed; daylight-saving time is handled by the endpoint.
+
+Configure `CHAT_REPORT_URL` and `CHAT_REPORT_SECRET` as GitHub Actions secrets,
+and use the same `CHAT_REPORT_SECRET` in Azure Static Web Apps. The endpoint
+records successful sends in `CHAT_REPORTS_TABLE` (default `chatReports`).
+Workflow runs are serialized and transient request failures receive up to three
+retries. A manual workflow run follows the same time and sent-record checks;
+HTTP 204 means it is before 8 AM or the day's report was already sent.
+
 > [!IMPORTANT]
 > Do not put any secret values, access tokens, connection strings, or resume
 > download links in this repository.

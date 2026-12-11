@@ -22,7 +22,7 @@ jobs:
       - name: Inject private content
         if: ${{ env.CONTENT_REPO != '' }}
         run: |
-          git clone --depth 1 https://x-access-token:${CONTENT_REPO_PAT}@github.com/${CONTENT_REPO} private-content
+          git clone --depth 1 "https://x-access-token:${CONTENT_REPO_PAT}@github.com/${CONTENT_REPO}" private-content
           if [ -d src/data ]; then mv src/data /tmp/src-data-example; fi
           mkdir -p src/data
           cp -r private-content/data/. src/data/
@@ -50,6 +50,10 @@ jobs:
       - name: Install API dependencies
         working-directory: api
         run: npm ci --omit=dev
+
+      - name: Test API
+        working-directory: api
+        run: npm test
 
       - name: Build and deploy
         uses: Azure/static-web-apps-deploy@v1
