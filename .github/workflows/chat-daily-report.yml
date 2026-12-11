@@ -2,15 +2,21 @@ name: AI Assistant daily report
 
 on:
   schedule:
-    # The endpoint sends only when it is 8:00 AM in America/Chicago. Running
-    # at both UTC offsets handles daylight-saving time without manual edits.
-    - cron: '0 13 * * *'
-    - cron: '0 14 * * *'
+    # Check hourly, away from the busy top of the hour. The endpoint sends
+    # once per Chicago date at or after 8 AM, including delayed runs.
+    - cron: '17 * * * *'
   workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: chat-daily-report
+  cancel-in-progress: false
 
 jobs:
   send-report:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Request protected daily report
         env:
@@ -20,6 +26,9 @@ jobs:
           test -n "$CHAT_REPORT_URL"
           test -n "$CHAT_REPORT_SECRET"
           curl --fail-with-body --silent --show-error \
+            --connect-timeout 15 --max-time 60 \
+            --retry 3 --retry-delay 15 --retry-max-time 180 \
+            --write-out '\nReport endpoint HTTP %{http_code}\n' \
             --request POST \
             --header "x-chat-report-secret: ${CHAT_REPORT_SECRET}" \
             --header "Content-Type: application/json" \

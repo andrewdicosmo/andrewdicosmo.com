@@ -136,7 +136,12 @@ app.http('chat-report', {
     let body = {};
     try { body = await request.json(); } catch {}
     const chicago = chicagoParts();
-    if (!body.force && chicago.hour !== 8) return { status: 204 };
+    // GitHub's scheduled runs can arrive hours late. Allow catch-up after
+    // 8 AM; the stored daily record below prevents another successful send.
+    if (!body.force && chicago.hour < 8) {
+      context.log('Daily report skipped: before 8 AM America/Chicago.');
+      return { status: 204 };
+    }
 
     const connection = process.env.STORAGE_CONNECTION_STRING;
     if (!connection) return { status: 503, jsonBody: { ok: false, error: 'storage not configured' } };
@@ -144,7 +149,10 @@ app.http('chat-report', {
     await reports.createTable().catch(() => {});
     try {
       await reports.getEntity('daily', chicago.date);
-      if (!body.force) return { status: 204 };
+      if (!body.force) {
+        context.log(`Daily report skipped: already sent for ${chicago.date}.`);
+        return { status: 204 };
+      }
     } catch (error) {
       if (error.statusCode !== 404) throw error;
     }
